@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agcm.trade — Trading Reports</title>
-<meta property="og:title" content="Agcm.trade — Trading Report">
+<title>Agcm.trade — MT5 Trading Report</title>
+<meta name="description" content="Apne MT5 account ka trading report card banao aur share karo.">
+<meta property="og:title" content="Agcm.trade — MT5 Trading Report">
 <meta name="theme-color" content="#0a0d14">
+<script src="config.js"></script>
 <style>
-  /* ====== SETTING: apna Cloudinary cloud name yahan likho ====== */
   :root{
     --bg:#0a0d14; --panel:#131824; --panel2:#1a2031; --line:#242b3c;
     --txt:#eceff4; --muted:#8b94a6; --gold:#d6af55; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --purple:#a855f7;
@@ -17,7 +18,7 @@
        color:var(--txt);font:16px/1.5 "Inter","Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh}
   .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
   header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
-  .brand{font-weight:800;font-size:34px;letter-spacing:-.5px}
+  .brand{font-weight:800;font-size:34px;letter-spacing:-.5px;color:var(--txt);text-decoration:none}
   .brand span{color:var(--gold)}
   .sub{color:var(--muted);font-size:15px;margin-top:-2px}
   .badge{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;font-weight:700;font-size:14px;border:1.5px solid currentColor}
@@ -38,25 +39,54 @@
        font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   .btn:hover{border-color:var(--gold)}
   .btn.gold{background:var(--gold);color:#17130a;border-color:var(--gold)}
+  .btn:disabled{opacity:.7;cursor:wait}
   .wa{background:#1f9d55;border-color:#1f9d55}
   .pages{display:grid;gap:18px;max-width:560px;margin:0 auto}
-  .pages img{width:100%;border-radius:16px;border:1px solid var(--line)}
+  .pages img{width:100%;border-radius:16px;border:1px solid var(--line);cursor:zoom-in}
   .center{text-align:center;color:var(--muted);padding:60px 10px}
-  .back{color:var(--gold);text-decoration:none;font-weight:600;display:inline-block;margin-bottom:16px}
+  .back{color:var(--gold);text-decoration:none;display:inline-block;margin-bottom:16px;cursor:pointer;background:none;border:0;font:inherit;font-weight:600;padding:0}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#17130a;padding:10px 18px;
-         border-radius:999px;font-weight:700;opacity:0;transition:.25s;pointer-events:none}
+         border-radius:999px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:10}
   .toast.show{opacity:1}
   .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
   .lightbox img{max-height:94vh;max-width:94vw;border-radius:14px}
   footer{color:var(--muted);font-size:13px;text-align:center;margin-top:40px}
+
+  .formwrap{max-width:520px;margin:0 auto}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px}
+  h1{font-size:26px;margin:0 0 4px;line-height:1.25} .lead{color:var(--muted);margin:0 0 6px;font-size:15px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:18px 0 7px}
+  input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px 14px;
+        font:inherit;font-size:16px;outline:none;color-scheme:dark}
+  input:focus{border-color:var(--gold)}
+  .pw{position:relative} .pw input{padding-right:70px}
+  .pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);
+       font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px}
+  .hint{color:var(--muted);font-size:13px;margin-top:6px}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg button{background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 6px;font:inherit;font-size:14px;
+              font-weight:600;cursor:pointer}
+  .seg button.on{border-color:var(--gold);color:var(--gold);background:rgba(214,175,85,.08)}
+  .dates{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} .dates.on{display:grid}
+  .safe{display:flex;gap:10px;background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.25);border-radius:12px;padding:12px 14px;
+        font-size:14px;margin-top:20px;color:#cfe9d7}
+  .go{width:100%;justify-content:center;padding:14px;font-size:17px;margin-top:20px;border-radius:12px}
+  .err{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fecaca;border-radius:12px;padding:12px 14px;margin-top:16px;display:none}
+  .status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:7px;justify-content:center;margin-top:14px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)} .dot.on{background:var(--green)} .dot.off{background:var(--red)}
+  .spin{width:18px;height:18px;border:2.5px solid rgba(0,0,0,.25);border-top-color:#17130a;border-radius:50%;animation:s 1s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+  .sumbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .linkbox{display:flex;gap:8px}
+  .linkbox input{font-size:14px;padding:10px 12px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <div class="brand">Agcm<span>.trade</span></div>
-      <div class="sub">Trading Reports · data read directly from MetaTrader 5</div>
+      <a class="brand" href="./">Agcm<span>.trade</span></a>
+      <div class="sub">MT5 Trading Report · data read directly from MetaTrader 5</div>
     </div>
     <div id="badge"></div>
   </header>
@@ -68,88 +98,209 @@
 <div class="lightbox" id="lb" onclick="this.style.display='none'"><img id="lbimg" alt=""></div>
 
 <script>
+const CFG = window.AGCM_CONFIG || {};
 const q = new URLSearchParams(location.search);
-/* Cloud name link se aata hai (&c=...). Chaho to yahan fix bhi kar sakte ho. */
-const CLOUD_NAME = (q.get("c") || "").replace(/[^a-z0-9_-]/gi, "") || "YOUR_CLOUD_NAME";
-const TOKEN = (q.get("u") || "").replace(/[^a-f0-9]/gi, "");
-const RID = (q.get("r") || "").replace(/[^A-Z0-9]/gi, "");
+const clean = (s, re) => (s || "").replace(re, "");
+const CLOUD_NAME = clean(q.get("c"), /[^a-z0-9_-]/gi) || clean(CFG.CLOUD_NAME, /[^a-z0-9_-]/gi);
+const API_URL = (CFG.API_URL || "").trim().replace(/\/+$/, "");
+const TOKEN = clean(q.get("u"), /[^a-f0-9]/gi);
+const RID = clean(q.get("r"), /[^A-Z0-9]/gi);
 const app = document.getElementById("app");
+const $ = id => document.getElementById(id);
 
-const imgUrl = (r, t) => `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${t ? t + "/" : ""}v${r.version}/${r.public_id}.${r.format}`;
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const link = rid => `${location.origin}${location.pathname}?u=${TOKEN}${rid ? "&r=" + rid : ""}${q.get("c") ? "&c=" + CLOUD_NAME : ""}`;
+const imgUrl = (r, t) => `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${t ? t + "/" : ""}v${r.version}/${r.public_id}.${r.format}`;
+const pageLink = rid => `${location.origin}${location.pathname}?u=${TOKEN}${rid ? "&r=" + rid : ""}${CLOUD_NAME ? "&c=" + CLOUD_NAME : ""}`;
+const dl = u => u.replace("/image/upload/", "/image/upload/fl_attachment/");
 
-function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1600)}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1600)}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast("Link copied")}catch{prompt("Copy this link:",t)}}
-async function share(url,title){
-  if(navigator.share){try{await navigator.share({title,url});return}catch{}}
-  copy(url);
+async function share(url,title){ if(navigator.share){try{await navigator.share({title,url});return}catch{}} copy(url); }
+function zoom(src){$("lbimg").src=src;$("lb").style.display="flex"}
+
+function setAccount(mode, acc, server){
+  $("badge").innerHTML = mode ? `<span class="badge ${esc(mode)}">${esc(mode)} ACCOUNT</span>` : "";
+  $("acc").textContent = [acc && ("A/C " + acc), server].filter(Boolean).join("  ·  ");
 }
-function zoom(src){document.getElementById("lbimg").src=src;document.getElementById("lb").style.display="flex"}
-window.copy=copy;window.share=share;window.zoom=zoom;
+function shareButtons(link, text, img, csv){
+  return `
+    <button class="btn gold" onclick="share('${esc(link)}','Agcm.trade report')">Share</button>
+    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + " " + link)}">WhatsApp</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}">Telegram</a>
+    ${img ? `<a class="btn" href="${esc(dl(img))}">Download</a>` : ""}
+    ${csv ? `<a class="btn" href="${esc(csv)}">Journal CSV</a>` : ""}`;
+}
 
-async function load(){
-  if(!TOKEN){app.innerHTML="Is page ko apne report link se kholo (link mein <b>?u=…</b> hota hai).";return}
-  if(!CLOUD_NAME || CLOUD_NAME.includes("CLOUD_NAME")){app.innerHTML="Link adhoora hai (cloud name missing). Poora link dobara copy karo.";return}
+/* =================== 1) LOGIN FORM =================== */
+function showForm(){
+  setAccount();
+  app.className = "formwrap";
+  app.innerHTML = `
+  <div class="panel">
+    <h1>Apna trading report banao</h1>
+    <p class="lead">MT5 account details daalo — Agcm.trade card share link ke saath turant ban jayega.</p>
+    <form id="f" autocomplete="off">
+      <label for="login">MT5 Login (account number)</label>
+      <input id="login" inputmode="numeric" placeholder="e.g. 187654321" required>
+
+      <label for="pw">Investor password</label>
+      <div class="pw"><input id="pw" type="password" placeholder="Read-only investor password" required autocomplete="new-password">
+        <button type="button" id="eye">Show</button></div>
+      <div class="hint">MT5 mein: Account par right-click → Change password → Investor. Is password se sirf history dikhti hai, trade nahi ho sakta.</div>
+
+      <label for="srv">Broker server</label>
+      <input id="srv" list="servers" placeholder="e.g. Exness-MT5Real8" required autocomplete="off">
+      <datalist id="servers">
+        <option value="Exness-MT5Real"><option value="Exness-MT5Real8"><option value="Exness-MT5Trial"><option value="XMGlobal-MT5">
+      </datalist>
+      <div class="hint">Server ka exact naam MT5 ki login screen / account details mein likha hota hai.</div>
+
+      <label>Period</label>
+      <div class="seg" id="seg">
+        <button type="button" data-p="today" class="on">Aaj</button>
+        <button type="button" data-p="yesterday">Kal</button>
+        <button type="button" data-p="week">Is hafte</button>
+        <button type="button" data-p="month">Is mahine</button>
+        <button type="button" data-p="30d">30 din</button>
+        <button type="button" data-p="custom">Custom</button>
+      </div>
+      <div class="dates" id="dates">
+        <input type="date" id="from" aria-label="From date"><input type="date" id="to" aria-label="To date">
+      </div>
+
+      <div class="safe"><span>🔒</span><div>Password kahin save nahi hota — sirf report banane ke liye ek baar use hota hai. Hamesha <b>investor (read-only)</b> password daalo, master password nahi.</div></div>
+      <div class="err" id="err"></div>
+      <button class="btn gold go" id="go" type="submit">Report banao</button>
+    </form>
+    <div class="status"><span class="dot" id="dot"></span><span id="stxt">Server check ho raha hai…</span></div>
+  </div>`;
+
+  let period = "today";
+  document.querySelectorAll("#seg button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#seg button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); period = b.dataset.p;
+    $("dates").classList.toggle("on", period === "custom");
+  });
+  $("eye").onclick = () => { const p = $("pw"); p.type = p.type === "password" ? "text" : "password"; $("eye").textContent = p.type === "password" ? "Show" : "Hide"; };
+  const today = new Date().toISOString().slice(0, 10);
+  $("to").value = today; $("from").value = today.slice(0, 8) + "01";
+  try { const s = JSON.parse(localStorage.getItem("agcm_last") || "{}"); if (s.login) $("login").value = s.login; if (s.server) $("srv").value = s.server; } catch {}
+
+  const showErr = m => { $("err").textContent = m; $("err").style.display = "block"; };
+  ping();
+  $("f").onsubmit = async e => {
+    e.preventDefault();
+    $("err").style.display = "none";
+    const body = { login: $("login").value.trim(), password: $("pw").value, server: $("srv").value.trim(), period,
+                   from: $("from").value, to: $("to").value };
+    if (!/^\d{3,15}$/.test(body.login)) return showErr("Login number sahi likho (sirf digits).");
+    if (!API_URL) return showErr("Website ka report server set nahi hai (config.js → API_URL).");
+    const go = $("go");
+    go.disabled = true; go.innerHTML = `<span class="spin"></span> MT5 se history aa rahi hai…`;
+    try {
+      const res = await fetch(API_URL + "/api/report", { method: "POST",
+        headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" }, body: JSON.stringify(body) });
+      let data = {}; try { data = await res.json(); } catch {}
+      if (!res.ok || !data.ok) throw new Error(data.error || "Report nahi bana (server error " + res.status + ").");
+      try { localStorage.setItem("agcm_last", JSON.stringify({ login: body.login, server: body.server })); } catch {}
+      showResult(data);
+    } catch (x) {
+      showErr(x.message === "Failed to fetch" ? "Report server abhi offline hai. Thodi der baad try karo." : x.message);
+      go.disabled = false; go.textContent = "Report banao";
+    }
+  };
+}
+
+async function ping(){
+  const dot = $("dot"), t = $("stxt");
+  if (!API_URL) { dot.className = "dot off"; t.textContent = "Report server set nahi hai"; return; }
+  try {
+    const r = await fetch(API_URL + "/api/ping", { headers: { "ngrok-skip-browser-warning": "1" } });
+    const j = await r.json(); if (!j.ok) throw 0;
+    dot.className = "dot on"; t.textContent = "Report server online";
+  } catch { dot.className = "dot off"; t.textContent = "Report server abhi offline hai"; }
+}
+
+/* =================== 2) RESULT =================== */
+function showResult(d){
+  setAccount(d.mode, d.account, d.server);
+  const link = d.report_page || d.images[0];
+  const neg = (d.stats.net_value || 0) < 0;
+  app.className = "";
+  app.innerHTML = `
+    <button class="back" onclick="showForm()">← Naya report</button>
+    <div class="pages">
+      <div class="sumbar"><div><div class="period">${esc(d.period)}</div>
+        <div class="hint" style="margin:0">${esc(d.stats.trades)} trades · Win rate ${esc(d.stats.win_rate)}</div></div>
+        <div class="net ${neg ? "neg" : "pos"}" style="font-size:28px">${esc(d.stats.net)}</div></div>
+      <div class="linkbox"><input readonly value="${esc(link)}" onclick="this.select()"><button class="btn gold" onclick="copy('${esc(link)}')">Copy</button></div>
+      <div class="actions" style="padding:0;justify-content:center">
+        ${shareButtons(link, "Agcm.trade report " + d.period, d.images[0], d.csv)}
+        ${d.account_page ? `<a class="btn" href="${esc(d.account_page)}">Saare reports</a>` : ""}
+      </div>
+      ${d.images.map(u => `<img src="${esc(u)}" alt="Report card" onclick="zoom(this.src)">`).join("")}
+    </div>`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* =================== 3) SAVED REPORTS (?u=…) =================== */
+async function showGallery(){
+  if (!CLOUD_NAME) { app.innerHTML = "Link adhoora hai (cloud name missing). Poora link dobara copy karo."; return; }
   let data;
-  try{
+  try {
     const res = await fetch(`https://res.cloudinary.com/${CLOUD_NAME}/image/list/agcm_${TOKEN}.json?t=${Date.now()}`);
-    if(res.status===404){app.innerHTML="Is account ka abhi koi report upload nahi hua.";return}
-    if(!res.ok){app.innerHTML="Reports load nahi hue. Cloudinary Settings → Security mein <b>Resource list</b> allow karo.";return}
+    if (res.status === 404) { app.innerHTML = "Is account ka abhi koi report upload nahi hua."; return; }
+    if (!res.ok) { app.innerHTML = "Reports load nahi hue. Cloudinary Settings → Security mein <b>Resource list</b> allow karo."; return; }
     data = await res.json();
-  }catch(e){app.innerHTML="Network error — dobara try karo.";return}
+  } catch (e) { app.innerHTML = "Network error — dobara try karo."; return; }
 
-  // group pages by report id
   const reps = {};
-  for(const r of data.resources||[]){
-    const c=(r.context&&r.context.custom)||{};
-    const id=c.rid||r.public_id;
-    (reps[id] ||= {id, ctx:c, pages:[], created:r.created_at}).pages.push(r);
-    if(r.created_at>reps[id].created) reps[id].created=r.created_at;
+  for (const r of data.resources || []) {
+    const c = (r.context && r.context.custom) || {};
+    const id = c.rid || r.public_id;
+    (reps[id] ||= { id, ctx: c, pages: [], created: r.created_at }).pages.push(r);
+    if (r.created_at > reps[id].created) reps[id].created = r.created_at;
   }
-  const list = Object.values(reps).sort((a,b)=>(b.ctx.pkey||"").localeCompare(a.ctx.pkey||"")||b.created.localeCompare(a.created));
-  list.forEach(r=>r.pages.sort((a,b)=>(+a.context?.custom?.page||0)-(+b.context?.custom?.page||0)));
-  if(!list.length){app.innerHTML="Is account ka abhi koi report upload nahi hua.";return}
+  const list = Object.values(reps).sort((a, b) => (b.ctx.pkey || "").localeCompare(a.ctx.pkey || "") || b.created.localeCompare(a.created));
+  list.forEach(r => r.pages.sort((a, b) => (+a.context?.custom?.page || 0) - (+b.context?.custom?.page || 0)));
+  if (!list.length) { app.innerHTML = "Is account ka abhi koi report upload nahi hua."; return; }
 
-  const top=list[0].ctx;
-  if(top.mode) document.getElementById("badge").innerHTML=`<span class="badge ${esc(top.mode)}">${esc(top.mode)} ACCOUNT</span>`;
-  document.getElementById("acc").textContent=[top.acc&&("A/C "+top.acc),top.server].filter(Boolean).join("  ·  ");
+  const top = list[0].ctx;
+  setAccount(top.mode, top.acc, top.server);
 
-  if(RID){
-    const r=list.find(x=>x.id===RID);
-    if(!r){app.innerHTML="Ye report nahi mila.";return}
-    document.title=`Agcm.trade — ${r.ctx.period||"Report"} ${r.ctx.net||""}`;
-    app.className="";
-    app.innerHTML=`
-      <a class="back" href="${link()}">← Saare reports</a>
+  if (RID) {
+    const r = list.find(x => x.id === RID);
+    if (!r) { app.innerHTML = "Ye report nahi mila."; return; }
+    document.title = `Agcm.trade — ${r.ctx.period || "Report"} ${r.ctx.net || ""}`;
+    app.className = "";
+    app.innerHTML = `
+      <a class="back" href="${pageLink()}">← Saare reports</a>
       <div class="pages">
         <div class="actions" style="padding:0;justify-content:center">
-          <button class="btn gold" onclick="share('${link(r.id)}','Agcm.trade report')">Share</button>
-          <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Agcm.trade report "+(r.ctx.period||"")+" "+link(r.id))}">WhatsApp</a>
-          <a class="btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link(r.id))}">Telegram</a>
-          <a class="btn" href="${imgUrl(r.pages[0],"fl_attachment")}">Download</a>
-          ${r.ctx.csv?`<a class="btn" href="${esc(r.ctx.csv)}">Journal CSV</a>`:""}
+          ${shareButtons(pageLink(r.id), "Agcm.trade report " + (r.ctx.period || ""), imgUrl(r.pages[0]), r.ctx.csv)}
         </div>
-        ${r.pages.map(p=>`<img src="${imgUrl(p,"f_auto,q_auto")}" alt="Report page" onclick="zoom(this.src)">`).join("")}
+        ${r.pages.map(p => `<img src="${imgUrl(p, "f_auto,q_auto")}" alt="Report page" onclick="zoom(this.src)">`).join("")}
       </div>`;
     return;
   }
 
-  app.className="grid";
-  app.innerHTML=list.map(r=>{
-    const c=r.ctx, neg=(c.net||"").startsWith("-");
+  app.className = "grid";
+  app.innerHTML = list.map(r => {
+    const c = r.ctx, neg = (c.net || "").startsWith("-");
     return `<div class="card">
-      <a href="${link(r.id)}"><img loading="lazy" src="${imgUrl(r.pages[0],"w_640,f_auto,q_auto")}" alt="Report"></a>
-      <div class="meta"><div class="period">${esc(c.period||"")}</div><div class="net ${neg?"neg":"pos"}">${esc(c.net||"")}</div></div>
-      <div class="small">${esc(c.trades||"0")} trades · Win rate ${esc(c.winrate||"-")}${r.pages.length>1?` · ${r.pages.length} pages`:""}</div>
+      <a href="${pageLink(r.id)}"><img loading="lazy" src="${imgUrl(r.pages[0], "w_640,f_auto,q_auto")}" alt="Report"></a>
+      <div class="meta"><div class="period">${esc(c.period || "")}</div><div class="net ${neg ? "neg" : "pos"}">${esc(c.net || "")}</div></div>
+      <div class="small">${esc(c.trades || "0")} trades · Win rate ${esc(c.winrate || "-")}${r.pages.length > 1 ? ` · ${r.pages.length} pages` : ""}</div>
       <div class="actions">
-        <a class="btn gold" href="${link(r.id)}">Open</a>
-        <button class="btn" onclick="share('${link(r.id)}','Agcm.trade report')">Share</button>
-        <button class="btn" onclick="copy('${link(r.id)}')">Copy link</button>
+        <a class="btn gold" href="${pageLink(r.id)}">Open</a>
+        <button class="btn" onclick="share('${pageLink(r.id)}','Agcm.trade report')">Share</button>
+        <button class="btn" onclick="copy('${pageLink(r.id)}')">Copy link</button>
       </div></div>`;
   }).join("");
 }
-load();
+
+Object.assign(window, { copy, share, zoom, showForm });
+TOKEN ? showGallery() : showForm();
 </script>
 </body>
 </html>

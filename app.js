@@ -6,21 +6,18 @@ const clean = (s, re) => (s || "").replace(re, "");
 const API_URL = (CFG.API_URL || "").trim().replace(/\/+$/, "");
 const TOKEN = clean(q.get("u"), /[^a-f0-9]/gi).toLowerCase();
 const RID = clean(q.get("r"), /[^0-9A-F_-]/gi).toUpperCase();
+const VIEW = q.get("v") === "1";   // view-only link (what other people get)
 const H = { "ngrok-skip-browser-warning": "1" };
 const $ = id => document.getElementById(id);
 const app = $("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pageLink = (tok, rid) => `${location.origin}${location.pathname}?u=${tok}${rid ? "&r=" + rid : ""}`;
+const shareLink = (tok, rid) => pageLink(tok, rid) + "&v=1";
 const fileUrl = (tok, rid, f) => `${API_URL}/files/${tok}/${rid}/${f}`;
 
 const SECTIONS = [
-  ["score", "Discipline score", "Score ring (0–100) on overview & mistakes page"],
-  ["performance", "Performance numbers", "Profit factor, R:R, drawdown, averages…"],
-  ["curve", "Equity / P&L curve", "Chart of cumulative profit"],
-  ["breakdown", "By hour & by symbol", "Where and when money was made or lost"],
-  ["mistakes", "Mistakes & insights", "Auto-analysis of trading mistakes"],
-  ["journal", "Trade journal", "Full list of trades (also needed for trade cards)"],
-  ["news", "News", "High-impact news around your trades"],
+  ["performance", "Summary numbers", "Net P/L, trades, win rate, lots, profit factor"],
+  ["journal", "Trade history", "List of executed trades (entry, exit, SL/TP, P/L)"],
 ];
 
 function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 1800); }
@@ -91,7 +88,8 @@ async function ping() {
 /* =========================================================== DASHBOARD */
 const S = { d: null, tab: "overview", owner: false, key: "", studio: { mode: "report", trade: null } };
 const hidden = () => new Set((S.d.view && S.d.view.hidden) || []);
-const vis = k => !hidden().has(k);
+const vvis = k => !hidden().has(k);   // what VIEWERS see
+const vis = k => true;                // the owner's own dashboard always shows everything
 
 function cardPrefs() {
   const v = (S.d.view && S.d.view.card) || {};
@@ -118,7 +116,7 @@ function openDashboard(d) {
   S.key = keys()[d.id] || d.edit_key || ""; S.owner = !!d.owner && !!S.key;
   $("plain").hidden = true; $("shell").hidden = false;
   document.title = `Agcm.trade — ${d.period} ${d.stats.net}`;
-  const link = pageLink(d.token, d.id);
+  const link = shareLink(d.token, d.id);
   $("ttl").textContent = d.period;
   $("tsub").innerHTML = `${esc(d.stats.trades)} trades · <span class="${(d.stats.net_value || 0) < 0 ? "neg" : "pos"}" style="font-weight:700">${esc(d.stats.net)}</span> · generated ${esc(d.generated || "")}`;
   $("accbox").innerHTML = `<span class="badge ${esc(d.mode)}" style="justify-self:start">${esc(d.mode)} ACCOUNT</span>
@@ -131,8 +129,8 @@ function openDashboard(d) {
   const ob = $("ownerBar"); ob.hidden = !S.owner;
   if (S.owner) {
     const n = hidden().size;
-    ob.innerHTML = `<span>🔑 You created this report — you can hide sections and design the share card. ${n ? `<b>${n} section(s) hidden</b> from viewers.` : "Everything is visible to viewers."}</span>
-      <button class="btn sm" onclick="openDrawer()">Customize</button>`;
+    ob.innerHTML = `<span>🔒 This dashboard is only for you. People who open your shared link see a <b>view-only page</b>: account type, ${vvis("performance") ? "summary" : ""}${vvis("performance") && vvis("journal") ? " and " : ""}${vvis("journal") ? "trade history" : ""}${!vvis("performance") && !vvis("journal") ? "account type only" : ""} — no dashboard, no share card, no editing.</span>
+      <span style="display:flex;gap:8px"><a class="btn sm" href="${shareLink(d.token, d.id)}" target="_blank" rel="noopener">Preview viewer page</a><button class="btn sm" onclick="openDrawer()">What viewers see</button></span>`;
   }
   const h = (location.hash || "#overview").slice(1);
   go(TABS().some(t => t[0] === h) ? h : "overview", true);
@@ -151,7 +149,7 @@ function go(tab, replace) {
   ({ overview: vOverview, studio: vStudio, mistakes: vMistakes, journal: vJournal, news: vNews }[tab] || vOverview)(v);
   window.scrollTo({ top: 0 });
 }
-const hideBtn = k => S.owner ? `<button class="iconbtn" title="Hide this section from everyone" onclick="hideSection('${k}')">👁</button>` : "";
+const hideBtn = k => "";
 function hideSection(k) {
   const h = hidden(); h.add(k); S.d.view.hidden = [...h]; saveView(); toast("Hidden — viewers will not see it");
   openDashboard(S.d);
@@ -272,8 +270,8 @@ function vStudio(v) {
       <div class="card" style="display:grid;gap:8px">
         <button class="btn gold" id="shareCv" style="justify-content:center">Share image</button>
         <button class="btn" id="dlCv" style="justify-content:center">Download PNG</button>
-        <button class="btn ghost" onclick="copy(pageLink(S.d.token,S.d.id))" style="justify-content:center">Copy report link</button>
-        ${S.owner ? '<div class="muted small" id="smsg">Card design is saved to this report — viewers get the same card.</div>' : ""}
+        <button class="btn ghost" onclick="copy(shareLink(S.d.token,S.d.id))" style="justify-content:center">Copy view-only link</button>
+        ${S.owner ? '<div class="muted small" id="smsg">Card design is saved with this report.</div>' : ""}
       </div>
     </div></div>`;
   const cv = $("cv");
@@ -286,7 +284,7 @@ function vStudio(v) {
   const t = isT ? journal.find(x => x.position === S.studio.trade) : null;
   const text = isT ? `${t.symbol} ${t.side} ${Number(t.lots).toFixed(2)} lots: ${t.net_txt} — Agcm.trade` : `Agcm.trade report (${S.d.mode}) ${S.d.period}: ${S.d.stats.net}`;
   $("dlCv").onclick = () => downloadCanvas(cv, name);
-  $("shareCv").onclick = () => shareCanvas(cv, text, pageLink(S.d.token, S.d.id));
+  $("shareCv").onclick = () => shareCanvas(cv, text, shareLink(S.d.token, S.d.id));
 }
 function setPref(k, val) { S.d.view.card = { ...cardPrefs(), [k]: val }; saveView($("smsg")); go("studio"); }
 function toggleField(k) {
@@ -376,9 +374,42 @@ function openDrawer() {
 /* =========================================================== REPORT / GALLERY loaders */
 async function openReport() {
   $("plain").hidden = false; app.className = "center"; app.textContent = "Loading report…";
-  const k = keys()[RID];
-  try { openDashboard(await api(`/api/report/${TOKEN}/${RID}`, k ? { headers: { "X-Edit-Key": k } } : {})); }
-  catch (e) { app.innerHTML = e.message === "Failed to fetch" ? "The Agcm.trade report server is offline right now, so this report cannot be shown. Please try again later." : esc(e.message); }
+  const k = VIEW ? "" : keys()[RID];
+  try {
+    const d = await api(`/api/report/${TOKEN}/${RID}`, k ? { headers: { "X-Edit-Key": k } } : {});
+    d.owner && k ? openDashboard(d) : showViewer(d);
+  } catch (e) { app.innerHTML = e.message === "Failed to fetch" ? "The Agcm.trade report server is offline right now, so this report cannot be shown. Please try again later." : esc(e.message); }
+}
+
+/* ---------- view-only page (what people get from a shared link) ---------- */
+function showViewer(d) {
+  $("shell").hidden = true; $("plain").hidden = false;
+  setBadge(d.mode, d.account, d.server);
+  document.title = `Agcm.trade — ${d.mode} account · ${d.period}`;
+  const a = d.analysis || {}, m = a.metrics || {}, link = shareLink(d.token, d.id);
+  const text = `Agcm.trade — ${d.mode} account trade history (${d.period})`;
+  const rows = (a.journal || []).slice().sort((x, y) => (y.close_ts || 0) - (x.close_ts || 0));
+  const kpi = (l, v, c = "") => `<div class="card kpi"><div class="l">${l}</div><div class="v ${c}">${esc(v)}</div></div>`;
+  const net = rows.reduce((s, t) => s + t.net, 0);
+  app.className = "";
+  app.innerHTML = `
+    <div class="card vtop">
+      <div><div class="ttl">${esc(d.period)}</div>
+        <div class="muted small">Executed trade history · data read directly from MetaTrader 5 · generated ${esc(d.generated || "")}</div></div>
+      <div class="tact"><button class="btn" onclick="copy('${esc(link)}')">Copy link</button>
+        <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + "\n" + link)}">WhatsApp</a></div>
+    </div>
+    ${m.trades ? `<div class="row r4" style="margin-top:16px">
+      ${kpi("Net P/L", m.net, (m.net_value || 0) < 0 ? "neg" : "pos")}${kpi("Trades", m.trades)}
+      ${kpi("Win rate", m.win_rate + "%", "goldt")}${kpi("Won / Lost", `${m.wins} / ${m.losses}`)}</div>` : ""}
+    ${rows.length ? `<div class="card" style="margin-top:${m.trades ? 0 : 16}px"><h3>Trade history <span class="muted">${rows.length} executed trades · <span class="${net < 0 ? "neg" : "pos"}">${C.money(net, d.currency)}</span></span></h3>
+      <div class="scroll"><table class="tbl"><thead><tr><th>Closed</th><th>Symbol</th><th>Type</th><th class="r">Lots</th><th>Opened</th><th class="r">Open price</th><th class="r">Close price</th>
+        <th class="r">SL</th><th class="r">TP</th><th>Held</th><th>Closed by</th><th class="r">Net P/L</th></tr></thead><tbody>
+      ${rows.map(t => `<tr><td>${esc(t.close_time)}</td><td><b>${esc(t.symbol)}</b></td><td><span class="side-tag ${t.side}">${t.side}</span></td><td class="r">${Number(t.lots).toFixed(2)}</td>
+        <td>${esc(t.open_time)}</td><td class="r">${t.open_price ?? "-"}</td><td class="r">${t.close_price}</td><td class="r">${t.sl ?? "-"}</td><td class="r">${t.tp ?? "-"}</td>
+        <td>${esc(t.hold)}</td><td>${esc(t.close_reason)}</td><td class="r ${t.net < 0 ? "neg" : "pos"}"><b>${esc(t.net_txt)}</b></td></tr>`).join("")}
+      </tbody></table></div></div>` : (m.trades ? "" : `<div class="card empty" style="margin-top:16px">No trades to show.</div>`)}
+  `;
 }
 async function showGallery() {
   $("plain").hidden = false; app.className = "center"; app.textContent = "Loading reports…";
@@ -390,14 +421,12 @@ async function showGallery() {
   app.className = "grid";
   app.innerHTML = list.map(r => {
     const neg = (r.stats.net_value || 0) < 0, link = pageLink(TOKEN, r.id);
-    return `<div class="gcard"><a href="${link}"><div class="thumb" data-src="${fileUrl(TOKEN, r.id, "card_1.png")}">Loading…</div></a>
-      <div class="gmeta"><b>${esc(r.period)}</b><b class="${neg ? "neg" : "pos"}">${esc(r.stats.net)}</b></div>
-      <div class="gsmall">${esc(r.stats.trades)} trades · Win rate ${esc(r.stats.win_rate)}${r.score != null ? ` · Score ${r.score}` : ""}</div>
-      <div class="gact"><a class="btn gold sm" href="${link}">Open</a><button class="btn sm" onclick="copy('${link}')">Copy link</button></div></div>`;
+    return `<div class="gcard"><div class="gmeta" style="padding-top:16px"><b>${esc(r.period)}</b><b class="${neg ? "neg" : "pos"}">${esc(r.stats.net)}</b></div>
+      <div class="gsmall">${esc(r.stats.trades)} trades · Win rate ${esc(r.stats.win_rate)} · ${esc(r.generated || "")}</div>
+      <div class="gact"><a class="btn gold sm" href="${link}">Open</a><button class="btn sm" onclick="copy('${shareLink(TOKEN, r.id)}')">Copy link</button></div></div>`;
   }).join("");
-  fillImages(app);
 }
 
-Object.assign(window, { copy, zoom, go, showForm, tradeCard, setPref, toggleField, hideSection, openDrawer, download, fileUrl, pageLink, S });
+Object.assign(window, { shareLink, copy, zoom, go, showForm, tradeCard, setPref, toggleField, hideSection, openDrawer, download, fileUrl, pageLink, S });
 window.addEventListener("popstate", () => location.reload());
 if (TOKEN && RID) openReport(); else if (TOKEN) showGallery(); else showForm();

@@ -14,7 +14,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.png">
 <meta name="theme-color" content="#0a0d14">
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <style>
   :root{
     --bg:#0a0d14; --panel:#131824; --panel2:#1a2031; --line:#242b3c;
@@ -86,6 +86,38 @@
   .sumbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   .linkbox{display:flex;gap:8px}
   .linkbox input{font-size:14px;padding:10px 12px}
+
+  /* report page */
+  .rtop{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .rgrid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start}
+  @media(max-width:900px){.rgrid{grid-template-columns:1fr}}
+  .imgs{display:grid;gap:14px}
+  .imgs img,.ph{width:100%;aspect-ratio:1080/1350;border-radius:16px;border:1px solid var(--line);background:var(--panel);display:block;cursor:zoom-in}
+  .ph{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+  h2{font-size:19px;margin:28px 0 12px;display:flex;align-items:center;gap:10px} h2:first-child{margin-top:0}
+  .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .m{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .m .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  .m .v{font-size:20px;font-weight:700;margin-top:2px}
+  .f{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .f.critical{border-left-color:var(--red)} .f.warning{border-left-color:var(--amber)} .f.good{border-left-color:var(--green)} .f.info{border-left-color:#60a5fa}
+  .f .ic{font-size:18px;line-height:1.3} .f b{display:block;margin-bottom:2px} .f p{margin:0;color:#c4cad6;font-size:14px}
+  .score{display:flex;align-items:center;gap:12px}
+  .ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px}
+  .tbl{width:100%;border-collapse:collapse;font-size:14px}
+  .tbl th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.3px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--bg)}
+  .tbl td{padding:8px 10px;border-bottom:1px solid #1b2130;white-space:nowrap}
+  .tbl td.r,.tbl th.r{text-align:right}
+  .tbl tr:hover td{background:#111622}
+  .scroll{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:14px}
+  .chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:4px;background:rgba(239,68,68,.14);color:#fca5a5}
+  .chip.News{background:rgba(96,165,250,.15);color:#93c5fd}
+  .bars{display:grid;gap:6px}
+  .bar{display:grid;grid-template-columns:60px 1fr 90px;gap:10px;align-items:center;font-size:13px}
+  .bar .t{height:12px;border-radius:6px;background:var(--panel2);position:relative;overflow:hidden}
+  .bar .t i{position:absolute;top:0;bottom:0;border-radius:6px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:22px} @media(max-width:900px){.two{grid-template-columns:1fr}}
+  .muted{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -104,45 +136,7 @@
 <div class="toast" id="toast">Link copied</div>
 <div class="lightbox" id="lb" onclick="this.style.display='none'"><img id="lbimg" alt=""></div>
 
-<script>
-const CFG = window.AGCM_CONFIG || {};
-const q = new URLSearchParams(location.search);
-const clean = (s, re) => (s || "").replace(re, "");
-const CLOUD_NAME = clean(q.get("c"), /[^a-z0-9_-]/gi) || clean(CFG.CLOUD_NAME, /[^a-z0-9_-]/gi);
-const API_URL = (CFG.API_URL || "").trim().replace(/\/+$/, "");
-const TOKEN = clean(q.get("u"), /[^a-f0-9]/gi);
-const RID = clean(q.get("r"), /[^A-Z0-9]/gi);
-const app = document.getElementById("app");
-const $ = id => document.getElementById(id);
-
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const imgUrl = (r, t) => `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${t ? t + "/" : ""}v${r.version}/${r.public_id}.${r.format}`;
-const pageLink = rid => `${location.origin}${location.pathname}?u=${TOKEN}${rid ? "&r=" + rid : ""}${CLOUD_NAME ? "&c=" + CLOUD_NAME : ""}`;
-const dl = u => u.replace("/image/upload/", "/image/upload/fl_attachment/");
-
-function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1600)}
-async function copy(t){try{await navigator.clipboard.writeText(t);toast("Link copied")}catch{prompt("Copy this link:",t)}}
-async function share(url,title){ if(navigator.share){try{await navigator.share({title,url});return}catch{}} copy(url); }
-function zoom(src){$("lbimg").src=src;$("lb").style.display="flex"}
-
-function setAccount(mode, acc, server){
-  $("badge").innerHTML = mode ? `<span class="badge ${esc(mode)}">${esc(mode)} ACCOUNT</span>` : "";
-  $("acc").textContent = [acc && ("A/C " + acc), server].filter(Boolean).join("  ·  ");
-}
-function shareButtons(link, text, img, csv){
-  return `
-    <button class="btn gold" onclick="share('${esc(link)}','Agcm.trade report')">Share</button>
-    <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text + " " + link)}">WhatsApp</a>
-    <a class="btn" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}">Telegram</a>
-    ${img ? `<a class="btn" href="${esc(dl(img))}">Download</a>` : ""}
-    ${csv ? `<a class="btn" href="${esc(csv)}">Journal CSV</a>` : ""}`;
-}
-
-/* =================== 1) LOGIN FORM =================== */
-function showForm(){
-  setAccount();
-  app.className = "formwrap";
-  app.innerHTML = `
+<template id="formTpl">
   <div class="panel">
     <h1>Create your trading report</h1>
     <p class="lead">Enter your MT5 account details to instantly get an Agcm.trade report card and a shareable link.</p>
@@ -180,134 +174,8 @@ function showForm(){
       <button class="btn gold go" id="go" type="submit">Generate report</button>
     </form>
     <div class="status"><span class="dot" id="dot"></span><span id="stxt">Checking server…</span></div>
-  </div>`;
-
-  let period = "today";
-  document.querySelectorAll("#seg button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#seg button").forEach(x => x.classList.remove("on"));
-    b.classList.add("on"); period = b.dataset.p;
-    $("dates").classList.toggle("on", period === "custom");
-  });
-  $("eye").onclick = () => { const p = $("pw"); p.type = p.type === "password" ? "text" : "password"; $("eye").textContent = p.type === "password" ? "Show" : "Hide"; };
-  const today = new Date().toISOString().slice(0, 10);
-  $("to").value = today; $("from").value = today.slice(0, 8) + "01";
-  try { const s = JSON.parse(localStorage.getItem("agcm_last") || "{}"); if (s.login) $("login").value = s.login; if (s.server) $("srv").value = s.server; } catch {}
-
-  const showErr = m => { $("err").textContent = m; $("err").style.display = "block"; };
-  ping();
-  $("f").onsubmit = async e => {
-    e.preventDefault();
-    $("err").style.display = "none";
-    const body = { login: $("login").value.trim(), password: $("pw").value, server: $("srv").value.trim(), period,
-                   from: $("from").value, to: $("to").value };
-    if (!/^\d{3,15}$/.test(body.login)) return showErr("Please enter a valid login number (digits only).");
-    if (!API_URL) return showErr("The report server is not configured yet.");
-    const go = $("go");
-    go.disabled = true; go.innerHTML = `<span class="spin"></span> Reading history from MT5…`;
-    try {
-      const res = await fetch(API_URL + "/api/report", { method: "POST",
-        headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" }, body: JSON.stringify(body) });
-      let data = {}; try { data = await res.json(); } catch {}
-      if (!res.ok || !data.ok) throw new Error(data.error || "Could not generate the report (server error " + res.status + ").");
-      try { localStorage.setItem("agcm_last", JSON.stringify({ login: body.login, server: body.server })); } catch {}
-      showResult(data);
-    } catch (x) {
-      showErr(x.message === "Failed to fetch" ? "The report server is offline right now. Please try again later." : x.message);
-      go.disabled = false; go.textContent = "Generate report";
-    }
-  };
-}
-
-async function ping(){
-  const dot = $("dot"), t = $("stxt");
-  if (!API_URL) { dot.className = "dot off"; t.textContent = "Report server not configured"; return; }
-  try {
-    const r = await fetch(API_URL + "/api/ping", { headers: { "ngrok-skip-browser-warning": "1" } });
-    const j = await r.json(); if (!j.ok) throw 0;
-    dot.className = "dot on"; t.textContent = "Report server online";
-  } catch { dot.className = "dot off"; t.textContent = "Report server offline"; }
-}
-
-/* =================== 2) RESULT =================== */
-function showResult(d){
-  setAccount(d.mode, d.account, d.server);
-  const link = d.report_page || d.images[0];
-  const neg = (d.stats.net_value || 0) < 0;
-  app.className = "";
-  app.innerHTML = `
-    <button class="back" onclick="showForm()">← New report</button>
-    <div class="pages">
-      <div class="sumbar"><div><div class="period">${esc(d.period)}</div>
-        <div class="hint" style="margin:0">${esc(d.stats.trades)} trades · Win rate ${esc(d.stats.win_rate)}</div></div>
-        <div class="net ${neg ? "neg" : "pos"}" style="font-size:28px">${esc(d.stats.net)}</div></div>
-      <div class="linkbox"><input readonly value="${esc(link)}" onclick="this.select()"><button class="btn gold" onclick="copy('${esc(link)}')">Copy</button></div>
-      <div class="actions" style="padding:0;justify-content:center">
-        ${shareButtons(link, `Agcm.trade report (${d.mode}) ${d.period}: ${d.stats.net}`, d.images[0], d.csv)}
-        ${d.account_page ? `<a class="btn" href="${esc(d.account_page)}">All reports</a>` : ""}
-      </div>
-      ${d.images.map(u => `<img src="${esc(u)}" alt="Report card" onclick="zoom(this.src)">`).join("")}
-    </div>`;
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-/* =================== 3) SAVED REPORTS (?u=…) =================== */
-async function showGallery(){
-  if (!CLOUD_NAME) { app.innerHTML = "This link is incomplete. Please copy the full link again."; return; }
-  let data;
-  try {
-    const res = await fetch(`https://res.cloudinary.com/${CLOUD_NAME}/image/list/agcm_${TOKEN}.json?t=${Date.now()}`);
-    if (res.status === 404) { app.innerHTML = "No reports have been created for this account yet."; return; }
-    if (!res.ok) { app.innerHTML = "Reports could not be loaded. Please try again later."; return; }
-    data = await res.json();
-  } catch (e) { app.innerHTML = "Network error — please try again."; return; }
-
-  const reps = {};
-  for (const r of data.resources || []) {
-    const c = (r.context && r.context.custom) || {};
-    const id = c.rid || r.public_id;
-    (reps[id] ||= { id, ctx: c, pages: [], created: r.created_at }).pages.push(r);
-    if (r.created_at > reps[id].created) reps[id].created = r.created_at;
-  }
-  const list = Object.values(reps).sort((a, b) => (b.ctx.pkey || "").localeCompare(a.ctx.pkey || "") || b.created.localeCompare(a.created));
-  list.forEach(r => r.pages.sort((a, b) => (+a.context?.custom?.page || 0) - (+b.context?.custom?.page || 0)));
-  if (!list.length) { app.innerHTML = "No reports have been created for this account yet."; return; }
-
-  const top = list[0].ctx;
-  setAccount(top.mode, top.acc, top.server);
-
-  if (RID) {
-    const r = list.find(x => x.id === RID);
-    if (!r) { app.innerHTML = "Report not found."; return; }
-    document.title = `Agcm.trade — ${r.ctx.period || "Report"} ${r.ctx.net || ""}`;
-    app.className = "";
-    app.innerHTML = `
-      <a class="back" href="${pageLink()}">← All reports</a>
-      <div class="pages">
-        <div class="actions" style="padding:0;justify-content:center">
-          ${shareButtons(pageLink(r.id), `Agcm.trade report (${r.ctx.mode || ""}) ${r.ctx.period || ""}: ${r.ctx.net || ""}`, imgUrl(r.pages[0]), r.ctx.csv)}
-        </div>
-        ${r.pages.map(p => `<img src="${imgUrl(p, "f_auto,q_auto")}" alt="Report page" onclick="zoom(this.src)">`).join("")}
-      </div>`;
-    return;
-  }
-
-  app.className = "grid";
-  app.innerHTML = list.map(r => {
-    const c = r.ctx, neg = (c.net || "").startsWith("-");
-    return `<div class="card">
-      <a href="${pageLink(r.id)}"><img loading="lazy" src="${imgUrl(r.pages[0], "w_640,f_auto,q_auto")}" alt="Report"></a>
-      <div class="meta"><div class="period">${esc(c.period || "")}</div><div class="net ${neg ? "neg" : "pos"}">${esc(c.net || "")}</div></div>
-      <div class="small">${esc(c.trades || "0")} trades · Win rate ${esc(c.winrate || "-")}${r.pages.length > 1 ? ` · ${r.pages.length} pages` : ""}</div>
-      <div class="actions">
-        <a class="btn gold" href="${pageLink(r.id)}">Open</a>
-        <button class="btn" onclick="share('${pageLink(r.id)}','Agcm.trade report')">Share</button>
-        <button class="btn" onclick="copy('${pageLink(r.id)}')">Copy link</button>
-      </div></div>`;
-  }).join("");
-}
-
-Object.assign(window, { copy, share, zoom, showForm });
-TOKEN ? showGallery() : showForm();
-</script>
+  </div>
+</template>
+<script src="app.js?v=3"></script>
 </body>
 </html>

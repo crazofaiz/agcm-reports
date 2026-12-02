@@ -4,8 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agcm.trade — MT5 Trading Report</title>
-<meta name="description" content="Apne MT5 account ka trading report card banao aur share karo.">
+<meta name="description" content="Create and share a verified trading report card from your MT5 account.">
 <meta property="og:title" content="Agcm.trade — MT5 Trading Report">
+<meta property="og:description" content="Verified trading report read directly from MetaTrader 5.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Agcm.trade">
+<meta property="og:image" content="https://crazofaiz.github.io/agcm-reports/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.png">
 <meta name="theme-color" content="#0a0d14">
 <script src="config.js"></script>
 <style>
@@ -137,42 +144,42 @@ function showForm(){
   app.className = "formwrap";
   app.innerHTML = `
   <div class="panel">
-    <h1>Apna trading report banao</h1>
-    <p class="lead">MT5 account details daalo — Agcm.trade card share link ke saath turant ban jayega.</p>
+    <h1>Create your trading report</h1>
+    <p class="lead">Enter your MT5 account details to instantly get an Agcm.trade report card and a shareable link.</p>
     <form id="f" autocomplete="off">
-      <label for="login">MT5 Login (account number)</label>
+      <label for="login">MT5 login (account number)</label>
       <input id="login" inputmode="numeric" placeholder="e.g. 187654321" required>
 
       <label for="pw">Investor password</label>
       <div class="pw"><input id="pw" type="password" placeholder="Read-only investor password" required autocomplete="new-password">
         <button type="button" id="eye">Show</button></div>
-      <div class="hint">MT5 mein: Account par right-click → Change password → Investor. Is password se sirf history dikhti hai, trade nahi ho sakta.</div>
+      <div class="hint">In MT5: right-click your account → Change password → Investor. This password is read-only — it can view history but cannot place trades.</div>
 
       <label for="srv">Broker server</label>
       <input id="srv" list="servers" placeholder="e.g. Exness-MT5Real8" required autocomplete="off">
       <datalist id="servers">
         <option value="Exness-MT5Real"><option value="Exness-MT5Real8"><option value="Exness-MT5Trial"><option value="XMGlobal-MT5">
       </datalist>
-      <div class="hint">Server ka exact naam MT5 ki login screen / account details mein likha hota hai.</div>
+      <div class="hint">Use the exact server name shown on your MT5 login screen or account details.</div>
 
       <label>Period</label>
       <div class="seg" id="seg">
-        <button type="button" data-p="today" class="on">Aaj</button>
-        <button type="button" data-p="yesterday">Kal</button>
-        <button type="button" data-p="week">Is hafte</button>
-        <button type="button" data-p="month">Is mahine</button>
-        <button type="button" data-p="30d">30 din</button>
+        <button type="button" data-p="today" class="on">Today</button>
+        <button type="button" data-p="yesterday">Yesterday</button>
+        <button type="button" data-p="week">This week</button>
+        <button type="button" data-p="month">This month</button>
+        <button type="button" data-p="30d">Last 30 days</button>
         <button type="button" data-p="custom">Custom</button>
       </div>
       <div class="dates" id="dates">
         <input type="date" id="from" aria-label="From date"><input type="date" id="to" aria-label="To date">
       </div>
 
-      <div class="safe"><span>🔒</span><div>Password kahin save nahi hota — sirf report banane ke liye ek baar use hota hai. Hamesha <b>investor (read-only)</b> password daalo, master password nahi.</div></div>
+      <div class="safe"><span>🔒</span><div>Your password is never stored — it is used once to read your history. Always use your <b>investor (read-only)</b> password, never your master password.</div></div>
       <div class="err" id="err"></div>
-      <button class="btn gold go" id="go" type="submit">Report banao</button>
+      <button class="btn gold go" id="go" type="submit">Generate report</button>
     </form>
-    <div class="status"><span class="dot" id="dot"></span><span id="stxt">Server check ho raha hai…</span></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="stxt">Checking server…</span></div>
   </div>`;
 
   let period = "today";
@@ -193,32 +200,32 @@ function showForm(){
     $("err").style.display = "none";
     const body = { login: $("login").value.trim(), password: $("pw").value, server: $("srv").value.trim(), period,
                    from: $("from").value, to: $("to").value };
-    if (!/^\d{3,15}$/.test(body.login)) return showErr("Login number sahi likho (sirf digits).");
-    if (!API_URL) return showErr("Website ka report server set nahi hai (config.js → API_URL).");
+    if (!/^\d{3,15}$/.test(body.login)) return showErr("Please enter a valid login number (digits only).");
+    if (!API_URL) return showErr("The report server is not configured yet.");
     const go = $("go");
-    go.disabled = true; go.innerHTML = `<span class="spin"></span> MT5 se history aa rahi hai…`;
+    go.disabled = true; go.innerHTML = `<span class="spin"></span> Reading history from MT5…`;
     try {
       const res = await fetch(API_URL + "/api/report", { method: "POST",
         headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" }, body: JSON.stringify(body) });
       let data = {}; try { data = await res.json(); } catch {}
-      if (!res.ok || !data.ok) throw new Error(data.error || "Report nahi bana (server error " + res.status + ").");
+      if (!res.ok || !data.ok) throw new Error(data.error || "Could not generate the report (server error " + res.status + ").");
       try { localStorage.setItem("agcm_last", JSON.stringify({ login: body.login, server: body.server })); } catch {}
       showResult(data);
     } catch (x) {
-      showErr(x.message === "Failed to fetch" ? "Report server abhi offline hai. Thodi der baad try karo." : x.message);
-      go.disabled = false; go.textContent = "Report banao";
+      showErr(x.message === "Failed to fetch" ? "The report server is offline right now. Please try again later." : x.message);
+      go.disabled = false; go.textContent = "Generate report";
     }
   };
 }
 
 async function ping(){
   const dot = $("dot"), t = $("stxt");
-  if (!API_URL) { dot.className = "dot off"; t.textContent = "Report server set nahi hai"; return; }
+  if (!API_URL) { dot.className = "dot off"; t.textContent = "Report server not configured"; return; }
   try {
     const r = await fetch(API_URL + "/api/ping", { headers: { "ngrok-skip-browser-warning": "1" } });
     const j = await r.json(); if (!j.ok) throw 0;
     dot.className = "dot on"; t.textContent = "Report server online";
-  } catch { dot.className = "dot off"; t.textContent = "Report server abhi offline hai"; }
+  } catch { dot.className = "dot off"; t.textContent = "Report server offline"; }
 }
 
 /* =================== 2) RESULT =================== */
@@ -228,15 +235,15 @@ function showResult(d){
   const neg = (d.stats.net_value || 0) < 0;
   app.className = "";
   app.innerHTML = `
-    <button class="back" onclick="showForm()">← Naya report</button>
+    <button class="back" onclick="showForm()">← New report</button>
     <div class="pages">
       <div class="sumbar"><div><div class="period">${esc(d.period)}</div>
         <div class="hint" style="margin:0">${esc(d.stats.trades)} trades · Win rate ${esc(d.stats.win_rate)}</div></div>
         <div class="net ${neg ? "neg" : "pos"}" style="font-size:28px">${esc(d.stats.net)}</div></div>
       <div class="linkbox"><input readonly value="${esc(link)}" onclick="this.select()"><button class="btn gold" onclick="copy('${esc(link)}')">Copy</button></div>
       <div class="actions" style="padding:0;justify-content:center">
-        ${shareButtons(link, "Agcm.trade report " + d.period, d.images[0], d.csv)}
-        ${d.account_page ? `<a class="btn" href="${esc(d.account_page)}">Saare reports</a>` : ""}
+        ${shareButtons(link, `Agcm.trade report (${d.mode}) ${d.period}: ${d.stats.net}`, d.images[0], d.csv)}
+        ${d.account_page ? `<a class="btn" href="${esc(d.account_page)}">All reports</a>` : ""}
       </div>
       ${d.images.map(u => `<img src="${esc(u)}" alt="Report card" onclick="zoom(this.src)">`).join("")}
     </div>`;
@@ -245,14 +252,14 @@ function showResult(d){
 
 /* =================== 3) SAVED REPORTS (?u=…) =================== */
 async function showGallery(){
-  if (!CLOUD_NAME) { app.innerHTML = "Link adhoora hai (cloud name missing). Poora link dobara copy karo."; return; }
+  if (!CLOUD_NAME) { app.innerHTML = "This link is incomplete. Please copy the full link again."; return; }
   let data;
   try {
     const res = await fetch(`https://res.cloudinary.com/${CLOUD_NAME}/image/list/agcm_${TOKEN}.json?t=${Date.now()}`);
-    if (res.status === 404) { app.innerHTML = "Is account ka abhi koi report upload nahi hua."; return; }
-    if (!res.ok) { app.innerHTML = "Reports load nahi hue. Cloudinary Settings → Security mein <b>Resource list</b> allow karo."; return; }
+    if (res.status === 404) { app.innerHTML = "No reports have been created for this account yet."; return; }
+    if (!res.ok) { app.innerHTML = "Reports could not be loaded. Please try again later."; return; }
     data = await res.json();
-  } catch (e) { app.innerHTML = "Network error — dobara try karo."; return; }
+  } catch (e) { app.innerHTML = "Network error — please try again."; return; }
 
   const reps = {};
   for (const r of data.resources || []) {
@@ -263,21 +270,21 @@ async function showGallery(){
   }
   const list = Object.values(reps).sort((a, b) => (b.ctx.pkey || "").localeCompare(a.ctx.pkey || "") || b.created.localeCompare(a.created));
   list.forEach(r => r.pages.sort((a, b) => (+a.context?.custom?.page || 0) - (+b.context?.custom?.page || 0)));
-  if (!list.length) { app.innerHTML = "Is account ka abhi koi report upload nahi hua."; return; }
+  if (!list.length) { app.innerHTML = "No reports have been created for this account yet."; return; }
 
   const top = list[0].ctx;
   setAccount(top.mode, top.acc, top.server);
 
   if (RID) {
     const r = list.find(x => x.id === RID);
-    if (!r) { app.innerHTML = "Ye report nahi mila."; return; }
+    if (!r) { app.innerHTML = "Report not found."; return; }
     document.title = `Agcm.trade — ${r.ctx.period || "Report"} ${r.ctx.net || ""}`;
     app.className = "";
     app.innerHTML = `
-      <a class="back" href="${pageLink()}">← Saare reports</a>
+      <a class="back" href="${pageLink()}">← All reports</a>
       <div class="pages">
         <div class="actions" style="padding:0;justify-content:center">
-          ${shareButtons(pageLink(r.id), "Agcm.trade report " + (r.ctx.period || ""), imgUrl(r.pages[0]), r.ctx.csv)}
+          ${shareButtons(pageLink(r.id), `Agcm.trade report (${r.ctx.mode || ""}) ${r.ctx.period || ""}: ${r.ctx.net || ""}`, imgUrl(r.pages[0]), r.ctx.csv)}
         </div>
         ${r.pages.map(p => `<img src="${imgUrl(p, "f_auto,q_auto")}" alt="Report page" onclick="zoom(this.src)">`).join("")}
       </div>`;
